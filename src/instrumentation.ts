@@ -19,11 +19,16 @@ export async function register() {
 export const onRequestError: Instrumentation.onRequestError = async (...args) => {
   if (!process.env.SENTRY_DSN) return;
   // Bots POST made-up server-action ids to the marketing pages (which have no
-  // forms); Next rejects them. Not a bug, so not an alert. App pages still
-  // report it, since there it can mean a real user on an old deploy.
+  // forms) and to URLs that don't exist; Next rejects them. Not a bug, so not
+  // an alert. App pages still report it, since there it can mean a real user
+  // on an old deploy.
   const [error, , context] = args;
   const message = error instanceof Error ? error.message : "";
-  if (message.startsWith("Failed to find Server Action") && context.routePath.includes("/(marketing)")) return;
+  if (
+    message.startsWith("Failed to find Server Action") &&
+    (context.routePath.includes("/(marketing)") || context.routePath.startsWith("/_not-found"))
+  )
+    return;
   const Sentry = await import("@sentry/nextjs");
   Sentry.captureRequestError(...args);
 };

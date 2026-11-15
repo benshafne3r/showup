@@ -132,7 +132,7 @@ than trusting notes (0007 was marked "done" but wasn't).
   Sentry" = list unresolved issues, fix, push, resolve with a note. 2026-11-12: all 5 open issues
   resolved. Noise filters: MusicBrainz/Wikipedia misses are `log.warn` (+1 retry on 503/429); the
   browser drops "unexpected response" while viewing as someone (`instrumentation-client.ts`); the server
-  skips "Failed to find Server Action" on marketing routes (bots) in `instrumentation.ts`.
+  skips "Failed to find Server Action" on marketing routes and not-found URLs (bots) in `instrumentation.ts`.
 - **Scheduled task `sentry-watch`** (Claude app, local, hourly 8am-11pm, Bypass permissions): checks
   unresolved Sentry issues from the last 24 h; fixes real bugs, runs all checks, pushes only when green,
   resolves the issue; never touches payments/migrations/prod data/secrets (reports those). Task file:
