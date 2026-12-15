@@ -13,13 +13,17 @@ export function SubmitButton({
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending || props.disabled} {...props}>
+      {/* Labels sit in spans: browser page translation replaces bare text
+          nodes, and React then crashes removing a node that is gone. */}
       {pending ? (
-        <>
+        <span key="pending" className="contents">
           <Loader2 className="size-4 animate-spin" aria-hidden />
-          {pendingLabel ?? "Working…"}
-        </>
+          <span>{pendingLabel ?? "Working…"}</span>
+        </span>
       ) : (
-        children
+        <span key="idle" className="contents">
+          {children}
+        </span>
       )}
     </Button>
   );
