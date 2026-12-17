@@ -40,13 +40,15 @@ export function NoShowActions({
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <form action={formAction}>
-          <input type="hidden" name="bookingId" value={bookingId} />
-          <input type="hidden" name="noShowAction" value="capture" />
-          <SubmitButton variant="destructive" size="sm" disabled={!holdActive} pendingLabel="Charging…">
-            Charge the {formatCents(holdCents)} hold
-          </SubmitButton>
-        </form>
+        {holdCents > 0 ? (
+          <form action={formAction}>
+            <input type="hidden" name="bookingId" value={bookingId} />
+            <input type="hidden" name="noShowAction" value="capture" />
+            <SubmitButton variant="destructive" size="sm" disabled={!holdActive} pendingLabel="Charging…">
+              Charge the {formatCents(holdCents)} hold
+            </SubmitButton>
+          </form>
+        ) : null}
         <form action={formAction}>
           <input type="hidden" name="bookingId" value={bookingId} />
           <input type="hidden" name="noShowAction" value="excuse" />
@@ -55,7 +57,9 @@ export function NoShowActions({
           </SubmitButton>
         </form>
       </div>
-      {!holdActive ? (
+      {holdCents === 0 ? (
+        <p className="text-xs text-muted-foreground">This show had no deposit, so there&apos;s nothing to charge.</p>
+      ) : !holdActive ? (
         <p className="text-xs text-muted-foreground">
           {holdExpired
             ? "The hold expired before anyone charged it, so only \"excuse\" is available."

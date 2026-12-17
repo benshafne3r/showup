@@ -523,11 +523,18 @@ DB error (it swallows the update error); a retry worked.
   inert until `SENTRY_DSN` + `NEXT_PUBLIC_SENTRY_DSN` are set on Railway (⬜ needs Ben's account).
 - Chat: Enter sends, Shift+Enter = new line (touch keyboards keep Return = new line).
 
+## $0 deposit allowed (2026-12-17, Ben)
+Labels can set **$0** (or $1–$2,000) per ticket (`validDepositCents` in `opportunities.ts`). A $0 booking:
+creators accept with **no card** (`acceptBooking`), the empty hold record is closed as `canceled` without
+calling the provider (`placeAuthorization`, Stripe refuses $0), attendance works as usual, and the label's
+"Charge the hold" button is hidden. UI says "No deposit". Test: `tests/integration/no-deposit.test.ts`.
+Bookings snapshot the deposit at approval, so lowering a show's deposit doesn't change invites already sent.
+
 ## Deposit per ticket (2026-10-06, user decision)
 Ticket value + deposit % are gone from the UI. Labels set one **deposit per ticket ($)**; it's
 stored as `stated_ticket_value_cents = deposit`, `deposit_percentage = 100`, so hold math and
 bookings are unchanged. Older shows display `depositPerTicketCents(value, pct)` (`lib/money.ts`).
-Validation: $1–$2,000 per ticket (`opportunities.ts`). Admin "deposit % templates" setting removed
+Validation: $0, or $1–$2,000 per ticket (`opportunities.ts`). Admin "deposit % templates" setting removed
 from the UI (key still in `platform_settings`, unused). Terms page §4 reworded to match.
 
 ## Emails (2026-10-06)

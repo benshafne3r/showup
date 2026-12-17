@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
-import { ACCOUNTS, signIn, signOut } from "./helpers";
+import { ACCOUNTS, daysFromToday, signIn, signOut } from "./helpers";
 
 config({ path: ".env.local" });
 
@@ -32,8 +32,8 @@ test("an opted-in creator is alerted when a label posts a show in their city", a
   await page.getByRole("button", { name: "Baby Keem", exact: true }).click();
   await page.getByLabel("Venue / Address").fill(venue);
   await page.getByLabel("City", { exact: true }).fill("Los Angeles");
-  await page.getByLabel("Show date").fill("2026-12-20");
-  await page.getByLabel("Apply by").fill("2026-12-18");
+  await page.getByLabel("Show date").fill(daysFromToday(30));
+  await page.getByLabel("Apply by").fill(daysFromToday(28));
   await page.getByLabel("Deposit per ticket (USD)").fill("25");
   await page.getByRole("button", { name: "Publish event" }).click();
   await expect(page).toHaveURL(/\/label\/shows\/[0-9a-f-]+\?saved=1/);

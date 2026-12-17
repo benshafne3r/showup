@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { ACCOUNTS, signIn, signOut } from "./helpers";
+import { ACCOUNTS, daysFromToday, signIn, signOut } from "./helpers";
 
 /**
  * The owner dashboard is private: only the platform owner's accounts (set via
@@ -87,11 +87,14 @@ test("viewing as a label, the owner can make changes but not move money", async 
     await page.getByRole("button", { name: "Baby Keem", exact: true }).click();
     await page.getByLabel("Venue / Address").fill(venue);
     await page.getByLabel("City", { exact: true }).fill("Los Angeles");
-    await page.getByLabel("Show date").fill("2027-03-20");
-    await page.getByLabel("Apply by").fill("2027-03-18");
-    await page.getByLabel("Deposit per ticket (USD)").fill("25");
+    await page.getByLabel("Show date").fill(daysFromToday(90));
+    await page.getByLabel("Apply by").fill(daysFromToday(88));
+    await page.getByLabel("Deposit per ticket (USD)").fill("0"); // no deposit is allowed
     await page.getByRole("button", { name: "Publish event" }).click();
     await expect(page).toHaveURL(/\/label\/shows\/[0-9a-f-]+\?saved=1/);
+    const showId = page.url().match(/shows\/([0-9a-f-]+)/)![1];
+    const { data: opp } = await db.from("show_opportunities").select("stated_ticket_value_cents").eq("show_id", showId).single();
+    expect(opp!.stated_ticket_value_cents).toBe(0);
 
     // The audit trail says the owner made the change.
     const { data: logs } = await db

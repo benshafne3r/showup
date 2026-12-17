@@ -337,7 +337,11 @@ export default async function LabelBookingPage({ params }: { params: Promise<{ i
             <CardContent className="space-y-3 text-sm">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Hold</span>
-                <StatusBadge {...AUTHORIZATION_STATUS_META[activeAuth?.status ?? "not_scheduled"]} />
+                {booking.authorization_amount_cents === 0 ? (
+                  <StatusBadge label="No deposit" tone="neutral" />
+                ) : (
+                  <StatusBadge {...AUTHORIZATION_STATUS_META[activeAuth?.status ?? "not_scheduled"]} />
+                )}
               </div>
               {activeAuth?.scheduled_for && activeAuth.status === "scheduled" ? (
                 <p className="text-xs text-muted-foreground">

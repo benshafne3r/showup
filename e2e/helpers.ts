@@ -69,3 +69,8 @@ export function soonDeadlineLocal(): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/** "YYYY-MM-DD" n days from today (UTC), so test dates never slide into the past. */
+export function daysFromToday(n: number): string {
+  return new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+}

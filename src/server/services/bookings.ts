@@ -49,12 +49,14 @@ export async function acceptBooking(input: {
   const db = serviceDb();
   const { data: booking } = await db
     .from("bookings")
-    .select("id, status, creator_id, company_id, opportunity_id, acceptance_deadline_at, shows(date, status, artists(name)), users:users!creator_id(full_name)")
+    .select("id, status, creator_id, company_id, opportunity_id, acceptance_deadline_at, authorization_amount_cents, shows(date, status, artists(name)), users:users!creator_id(full_name)")
     .eq("id", input.bookingId)
     .eq("creator_id", input.creatorId)
     .single();
   if (!booking) return { ok: false, error: "Booking not found" };
   if (booking.shows?.status === "canceled") return { ok: false, error: "This show was canceled" };
+  // A $0 deposit: no card needed, and nothing is ever held (see placeAuthorization).
+  const noDeposit = booking.authorization_amount_cents === 0;
   if (booking.shows && showDatePassed(booking.shows.date)) {
     return { ok: false, error: "This show has already happened" };
   }
@@ -68,10 +70,10 @@ export async function acceptBooking(input: {
   const pm = input.agency
     ? await agencyDefaultPaymentMethod(input.agency.agencyId)
     : await defaultPaymentMethod(input.creatorId);
-  if (!pm && input.agency) {
+  if (!pm && input.agency && !noDeposit) {
     return { ok: false, error: `Add a card for ${input.agency.agencyName} in Payments first` };
   }
-  if (!pm) {
+  if (!pm && !noDeposit) {
     await db
       .from("bookings")
       .update({ status: "awaiting_payment_method" })
@@ -92,9 +94,11 @@ export async function acceptBooking(input: {
       userId: booking.creator_id,
       type: "booking_confirmed",
       title: `You're going to ${artistName}!`,
-      body: due
-        ? "Your booking is confirmed and the temporary hold is being placed now. Attend the show and it will be released."
-        : "Your booking is confirmed. The temporary hold will be placed on your card a couple of days before the show. We'll let you know.",
+      body: noDeposit
+        ? "Your booking is confirmed. There's no deposit for this show, so nothing is held on your card."
+        : due
+          ? "Your booking is confirmed and the temporary hold is being placed now. Attend the show and it will be released."
+          : "Your booking is confirmed. The temporary hold will be placed on your card a couple of days before the show. We'll let you know.",
       link: `/creator/bookings/${booking.id}`,
     }, booking.company_id),
     notifyCompanyJob(`booking:${booking.id}:confirmed:label`, booking.company_id, {
@@ -111,7 +115,7 @@ export async function acceptBooking(input: {
     p_booking_id: booking.id,
     p_creator_id: input.creatorId,
     p_hold_agency_id: (input.agency?.agencyId ?? null) as string,
-    p_payment_method_id: pm.id,
+    p_payment_method_id: (pm?.id ?? null) as string,
     p_provider: paymentProvider().name,
     p_terms_version: TERMS_VERSION,
     p_scheduled_for: scheduledFor.toISOString(),
@@ -135,7 +139,8 @@ export async function acceptBooking(input: {
   await closeInvitesIfFull(booking.opportunity_id);
   // Placing the hold calls the provider, so it happens after commit. A
   // decline leaves the booking confirmed with a grace period to fix the card.
-  if (due) await placeAuthorization(authId as string);
+  // A $0 deposit settles its empty hold record right away instead.
+  if (due || noDeposit) await placeAuthorization(authId as string);
 
   await audit({
     actorId: input.agency?.actorId ?? input.creatorId,

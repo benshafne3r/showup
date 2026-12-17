@@ -13,6 +13,16 @@ export type DeliverableInput = {
   description: string;
 };
 
+const DEPOSIT_RANGE_ERROR = "Set a deposit of $0, or between $1 and $2,000 per ticket";
+
+/**
+ * $0 means no deposit: creators accept without a card and nothing is held.
+ * Otherwise $1 to $2,000 (Stripe can't hold less than $0.50).
+ */
+export function validDepositCents(cents: number): boolean {
+  return cents === 0 || (cents >= 100 && cents <= 200_000);
+}
+
 /**
  * One opportunity per show. Labels set a deposit per ticket, stored as the
  * stated value at 100% so the hold math (value × tickets × %) is unchanged.
@@ -36,10 +46,7 @@ export async function upsertOpportunity(input: {
 
   const settings = await getPlatformSettings();
   const depositCents = Math.round((input.statedTicketValueCents * input.depositPercentage) / 100);
-  // Stripe can't hold less than $0.50; keep holds in a sane range.
-  if (depositCents < 100 || depositCents > 200_000) {
-    return { ok: false, error: "Set a deposit between $1 and $2,000 per ticket" };
-  }
+  if (!validDepositCents(depositCents)) return { ok: false, error: DEPOSIT_RANGE_ERROR };
 
   const { data: show } = await db
     .from("shows")
@@ -155,9 +162,7 @@ export async function setTourDeposit(input: {
   tourId: string;
   depositCents: number;
 }): Promise<{ ok: true; updated: number } | { ok: false; error: string }> {
-  if (input.depositCents < 100 || input.depositCents > 200_000) {
-    return { ok: false, error: "Set a deposit between $1 and $2,000 per ticket" };
-  }
+  if (!validDepositCents(input.depositCents)) return { ok: false, error: DEPOSIT_RANGE_ERROR };
   const db = serviceDb();
   const { data: shows } = await db
     .from("shows")

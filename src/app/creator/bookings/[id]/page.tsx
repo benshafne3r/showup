@@ -342,7 +342,11 @@ export default async function CreatorBookingPage({
             <CardContent className="space-y-3 text-sm">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Temporary hold</span>
-                <StatusBadge {...AUTHORIZATION_STATUS_META[activeAuth?.status ?? "not_scheduled"]} />
+                {booking.authorization_amount_cents === 0 ? (
+                  <StatusBadge label="No deposit" tone="neutral" />
+                ) : (
+                  <StatusBadge {...AUTHORIZATION_STATUS_META[activeAuth?.status ?? "not_scheduled"]} />
+                )}
               </div>
               {activeAuth?.status === "scheduled" && activeAuth.scheduled_for ? (
                 <p className="text-xs text-muted-foreground">

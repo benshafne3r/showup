@@ -48,6 +48,9 @@ export function AcceptFlow({
 
   const expired = isDeadlinePast(deadline);
   const cardSaved = hasVerifiedCard || (cardState !== null && "success" in cardState);
+  // A $0 deposit: no card step and no hold.
+  const noDeposit = holdCents === 0;
+  const cardReady = noDeposit || cardSaved;
 
   return (
     <Card className="border-amber-500/40">
@@ -68,62 +71,68 @@ export function AcceptFlow({
               : "All the tickets for this show were just claimed."}
           </p>
         ) : null}
-        <ol className="space-y-1 text-muted-foreground">
-          <li>1. Review the ticket &amp; hold details (right side of this page).</li>
-          <li>2. Add a payment method for the temporary hold.</li>
-          <li>3. Agree to the hold terms and confirm.</li>
-        </ol>
+        {noDeposit ? (
+          <p className="text-muted-foreground">No deposit for this show, so no card is needed.</p>
+        ) : (
+          <ol className="space-y-1 text-muted-foreground">
+            <li>1. Review the ticket &amp; hold details (right side of this page).</li>
+            <li>2. Add a payment method for the temporary hold.</li>
+            <li>3. Agree to the hold terms and confirm.</li>
+          </ol>
+        )}
 
         {/* Step 2: payment method */}
-        <div className="rounded-lg border p-4">
-          <p className="flex items-center gap-2 font-medium">
-            <CreditCard className="size-4 text-primary" aria-hidden />
-            Payment method
-          </p>
-          {cardSaved ? (
-            <p className="mt-2 text-emerald-300">
-              {cardLabel ?? "Card"} verified ✓. It will only be used for the temporary hold.
+        {noDeposit ? null : (
+          <div className="rounded-lg border p-4">
+            <p className="flex items-center gap-2 font-medium">
+              <CreditCard className="size-4 text-primary" aria-hidden />
+              Payment method
             </p>
-          ) : (
-            <form action={cardAction} className="mt-3 grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="cardNumber">Card number</Label>
-                <Input
-                  id="cardNumber"
-                  name="cardNumber"
-                  inputMode="numeric"
-                  autoComplete="cc-number"
-                  placeholder="4242 4242 4242 4242"
-                  required
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="expMonth">Exp. month</Label>
-                  <Input id="expMonth" name="expMonth" inputMode="numeric" placeholder="12" required />
+            {cardSaved ? (
+              <p className="mt-2 text-emerald-300">
+                {cardLabel ?? "Card"} verified ✓. It will only be used for the temporary hold.
+              </p>
+            ) : (
+              <form action={cardAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="cardNumber">Card number</Label>
+                  <Input
+                    id="cardNumber"
+                    name="cardNumber"
+                    inputMode="numeric"
+                    autoComplete="cc-number"
+                    placeholder="4242 4242 4242 4242"
+                    required
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="expMonth">Exp. month</Label>
+                    <Input id="expMonth" name="expMonth" inputMode="numeric" placeholder="12" required />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="expYear">Exp. year</Label>
+                    <Input id="expYear" name="expYear" inputMode="numeric" placeholder="2030" required />
+                  </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="expYear">Exp. year</Label>
-                  <Input id="expYear" name="expYear" inputMode="numeric" placeholder="2030" required />
+                  <Label htmlFor="cvc">CVC</Label>
+                  <Input id="cvc" name="cvc" inputMode="numeric" autoComplete="cc-csc" placeholder="123" required />
                 </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="cvc">CVC</Label>
-                <Input id="cvc" name="cvc" inputMode="numeric" autoComplete="cc-csc" placeholder="123" required />
-              </div>
-              {cardState && "error" in cardState ? (
-                <p role="alert" className="text-sm font-medium text-red-400 sm:col-span-2">
-                  {cardState.error}
-                </p>
-              ) : null}
-              <div className="sm:col-span-2">
-                <SubmitButton variant="secondary" pendingLabel="Verifying card…">
-                  Verify &amp; save card
-                </SubmitButton>
-              </div>
-            </form>
-          )}
-        </div>
+                {cardState && "error" in cardState ? (
+                  <p role="alert" className="text-sm font-medium text-red-400 sm:col-span-2">
+                    {cardState.error}
+                  </p>
+                ) : null}
+                <div className="sm:col-span-2">
+                  <SubmitButton variant="secondary" pendingLabel="Verifying card…">
+                    Verify &amp; save card
+                  </SubmitButton>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
 
         {/* Step 3: consent + confirm */}
         <form action={acceptAction} className="space-y-4">
@@ -136,13 +145,19 @@ export function AcceptFlow({
               aria-describedby="hold-terms"
               className="mt-0.5"
             />
-            <span id="hold-terms" className="text-sm">
-              I agree to a <strong>temporary hold of {formatCents(holdCents)}</strong> on my card,
-              placed a few days before the show and covering every ticket I requested (including
-              my +1 if any). I understand that <strong>attending the show releases the hold in
-              full</strong>, that no-shows may be charged, and that the hold is not part of my
-              earnings.
-            </span>
+            {noDeposit ? (
+              <span id="hold-terms" className="text-sm">
+                I&apos;ll attend this show and use every ticket I requested (including my +1 if any).
+              </span>
+            ) : (
+              <span id="hold-terms" className="text-sm">
+                I agree to a <strong>temporary hold of {formatCents(holdCents)}</strong> on my card,
+                placed a few days before the show and covering every ticket I requested (including
+                my +1 if any). I understand that <strong>attending the show releases the hold in
+                full</strong>, that no-shows may be charged, and that the hold is not part of my
+                earnings.
+              </span>
+            )}
           </label>
           {acceptState && "error" in acceptState ? (
             <p role="alert" className="text-sm font-medium text-red-400">
@@ -152,13 +167,13 @@ export function AcceptFlow({
           <SubmitButton
             size="lg"
             className="w-full"
-            disabled={!agreed || !cardSaved || expired}
+            disabled={!agreed || !cardReady || expired}
             pendingLabel="Confirming…"
           >
             <ShieldCheck className="size-4" aria-hidden />
             Confirm my booking
           </SubmitButton>
-          {!cardSaved ? (
+          {!cardReady ? (
             <p className="text-center text-xs text-muted-foreground">
               Verify a payment method first.
             </p>

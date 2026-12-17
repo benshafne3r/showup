@@ -237,7 +237,9 @@ export function ShowForm({
               />
               <p id="deposit-hint" className="text-xs text-muted-foreground tabular-nums" role="status">
                 {holdPreview && deposit
-                  ? `Hold: ${formatCents(holdPreview.one)} for 1 ticket${plusOne ? `, ${formatCents(holdPreview.two)} with a +1` : ""}`
+                  ? holdPreview.one === 0
+                    ? "No deposit: creators accept without a card."
+                    : `Hold: ${formatCents(holdPreview.one)} for 1 ticket${plusOne ? `, ${formatCents(holdPreview.two)} with a +1` : ""}`
                   : ""}
               </p>
             </div>

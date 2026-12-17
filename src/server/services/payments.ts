@@ -298,11 +298,24 @@ export async function placeAuthorization(
   const db = serviceDb();
   const { data: current } = await db
     .from("authorization_records")
-    .select("status, booking_id")
+    .select("status, booking_id, amount_cents")
     .eq("id", authRecordId)
     .maybeSingle();
   if (!current || !["scheduled", "failed"].includes(current.status)) {
     return { ok: false, error: "Authorization is not in a placeable state" };
+  }
+  // A $0 deposit has nothing to hold: close the record without the provider
+  // (Stripe refuses $0), so the booking never looks like a failed hold.
+  if (current.amount_cents === 0) {
+    check(
+      await db
+        .from("authorization_records")
+        .update({ status: "canceled", canceled_at: new Date().toISOString(), lease_until: null, last_error: null })
+        .eq("id", authRecordId)
+        .in("status", ["scheduled", "failed"]),
+      "close $0 hold",
+    );
+    return { ok: true };
   }
   // The card is fixed at claim time so a replay sends identical parameters.
   const { data: payer } = await db
