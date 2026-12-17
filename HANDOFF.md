@@ -525,6 +525,12 @@ DB error (it swallows the update error); a retry worked.
   inert until `SENTRY_DSN` + `NEXT_PUBLIC_SENTRY_DSN` are set on Railway (⬜ needs Ben's account).
 - Chat: Enter sends, Shift+Enter = new line (touch keyboards keep Return = new line).
 
+## Artist photos and banners (2026-12-17)
+Spotify import stores the **largest** photo (640px; `thumbUrl` is only for search results). Banners use
+`components/artist-photo-backdrop.tsx` (sharp square on the right over a blurred copy) because stretching
+a 640px square full-width looks pixelated. Bios come only from a Wikipedia page about a musician
+(`isMusicSummary`). Invite page (`/invite/show|tour/<id>`) shows the real show details.
+
 ## $0 deposit allowed (2026-12-17, Ben)
 Labels can set **$0** (or $1–$2,000) per ticket (`validDepositCents` in `opportunities.ts`). A $0 booking:
 creators accept with **no card** (`acceptBooking`), the empty hold record is closed as `canceled` without
