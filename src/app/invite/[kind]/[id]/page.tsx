@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { serviceDb } from "@/server/db/service";
 import { BRAND } from "@/lib/brand";
 import { Logo } from "@/components/logo";
+import { ArtistPhotoBackdrop } from "@/components/artist-photo-backdrop";
 import { Button } from "@/components/ui/button";
 import { formatShowDate, formatShowDateLong, formatShowTime } from "@/lib/dates";
 import { depositPerTicketCents, formatCents } from "@/lib/money";
@@ -167,17 +167,7 @@ export default async function InvitePage({ params }: { params: Promise<Params> }
         {/* Hero */}
         <div className="overflow-hidden rounded-2xl border bg-card">
           <div className="artist-card-img relative h-56 w-full overflow-hidden sm:h-64">
-            {image ? (
-              <Image
-                src={image}
-                alt={artist.name}
-                fill
-                sizes="(max-width: 768px) 100vw, 672px"
-                // Artist photos are mostly portraits: keep faces in frame, not chins.
-                className="object-cover object-[center_25%]"
-                priority
-              />
-            ) : null}
+            {image ? <ArtistPhotoBackdrop src={image} alt={artist.name} priority /> : null}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-5">
               <p className="text-xs font-semibold tracking-wide text-white/85 uppercase">

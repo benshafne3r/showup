@@ -15,7 +15,10 @@ export type SpotifyArtist = {
   spotifyId: string;
   name: string;
   genre: string; // first genre, title-cased-ish as Spotify returns it
+  /** The largest photo Spotify has (usually 640px): it's stored and shown in page headers. */
   imageUrl: string | null;
+  /** The smallest photo, for list thumbnails. */
+  thumbUrl: string | null;
   spotifyUrl: string;
   followers: number;
 };
@@ -70,12 +73,15 @@ type SpotifyApiArtist = {
   followers: { total: number };
 };
 
+const bySize = (a: SpotifyApiArtist) => [...a.images].sort((x, y) => (y.width ?? 0) - (x.width ?? 0));
+
 const toArtist = (a: SpotifyApiArtist): SpotifyArtist => ({
   spotifyId: a.id,
   name: a.name,
   genre: a.genres[0] ?? "",
-  // images are ordered largest-first; 320px is plenty for a card.
-  imageUrl: a.images[1]?.url ?? a.images[0]?.url ?? null,
+  // Headers are up to ~1,300px wide, so store the largest; 320px looked pixelated.
+  imageUrl: bySize(a)[0]?.url ?? null,
+  thumbUrl: bySize(a).at(-1)?.url ?? null,
   spotifyUrl: a.external_urls.spotify,
   followers: a.followers.total,
 });
@@ -83,7 +89,7 @@ const toArtist = (a: SpotifyApiArtist): SpotifyArtist => ({
 /** One artist by Spotify id (from a pasted link). Null when not found, unconfigured or on error. */
 export async function getArtist(id: string): Promise<SpotifyArtist | null> {
   if (serverEnv.externalLookups === "fake") {
-    return { spotifyId: id, name: `Artist ${id.slice(0, 6)}`, genre: "", imageUrl: null, spotifyUrl: `https://open.spotify.com/artist/${id}`, followers: 0 };
+    return { spotifyId: id, name: `Artist ${id.slice(0, 6)}`, genre: "", imageUrl: null, thumbUrl: null, spotifyUrl: `https://open.spotify.com/artist/${id}`, followers: 0 };
   }
   const token = await getAccessToken();
   if (!token) return null;
@@ -118,7 +124,7 @@ export async function searchArtists(query: string, limit = 8): Promise<SpotifyAr
   }
   if (serverEnv.externalLookups === "fake") {
     const slug = q.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    return [{ spotifyId: `fake-${slug}`, name: q, genre: "", imageUrl: null, spotifyUrl: `https://open.spotify.com/artist/fake-${slug}`, followers: 0 }];
+    return [{ spotifyId: `fake-${slug}`, name: q, genre: "", imageUrl: null, thumbUrl: null, spotifyUrl: `https://open.spotify.com/artist/fake-${slug}`, followers: 0 }];
   }
   const token = await getAccessToken();
   if (!token) return [];

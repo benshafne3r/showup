@@ -14,7 +14,7 @@ export type PickedArtist = {
   instagram: string;
 };
 
-type SearchHit = Pick<PickedArtist, "name" | "genre" | "imageUrl" | "spotifyUrl">;
+type SearchHit = Pick<PickedArtist, "name" | "genre" | "imageUrl" | "spotifyUrl"> & { thumbUrl: string | null };
 
 /** Set alongside the (httpOnly) view-as cookie: "1" means read-only viewing. */
 const isViewingAs = () => document.cookie.split("; ").includes("showup_viewing=1");
@@ -77,6 +77,7 @@ export function SpotifyArtistPicker({
             name: a.name,
             genre: a.genre,
             imageUrl: a.imageUrl,
+            thumbUrl: a.thumbUrl,
             spotifyUrl: a.spotifyUrl,
           })),
         );
@@ -103,10 +104,11 @@ export function SpotifyArtistPicker({
     setEnriching(true);
     latest.current = hit.spotifyUrl;
     // Fill Spotify data immediately; layer bio + Instagram on once fetched.
-    onSelect({ ...hit, bio: "", instagram: "" });
+    const picked = { name: hit.name, genre: hit.genre, imageUrl: hit.imageUrl, spotifyUrl: hit.spotifyUrl };
+    onSelect({ ...picked, bio: "", instagram: "" });
     try {
       const extra = await enrichArtistAction(hit.name);
-      if (latest.current === hit.spotifyUrl) onSelect({ ...hit, bio: extra.bio, instagram: extra.instagram });
+      if (latest.current === hit.spotifyUrl) onSelect({ ...picked, bio: extra.bio, instagram: extra.instagram });
     } catch {
       // Bio + Instagram are best-effort; the Spotify details are already filled.
     } finally {
@@ -160,10 +162,10 @@ export function SpotifyArtistPicker({
                 onClick={() => choose(artist)}
                 className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-muted"
               >
-                {artist.imageUrl ? (
+                {(artist.thumbUrl ?? artist.imageUrl) ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={artist.imageUrl}
+                    src={(artist.thumbUrl ?? artist.imageUrl)!}
                     alt=""
                     className="size-9 shrink-0 rounded-full object-cover"
                   />

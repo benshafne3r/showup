@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { requireManagerPage } from "../../require-manager";
 import { listRoster } from "@/server/services/agencies";
@@ -13,6 +12,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RequestForCreatorForm } from "./request-for-creator-form";
 import { ArrowLeft, CalendarDays, MapPin, Ticket } from "lucide-react";
+import { ArtistPhotoBackdrop } from "@/components/artist-photo-backdrop";
 
 export const dynamic = "force-dynamic";
 
@@ -92,9 +92,7 @@ export default async function ManagerShowPage({
         <ArrowLeft className="size-4" aria-hidden /> All shows
       </Link>
       <div className="artist-card-img relative h-48 overflow-hidden rounded-2xl md:h-60">
-        {image ? (
-          <Image src={image} alt={`${show.artists.name} artist image`} fill sizes="(max-width: 1024px) 100vw, 1024px" className="object-cover" priority />
-        ) : null}
+        {image ? <ArtistPhotoBackdrop src={image} alt={`${show.artists.name} artist image`} priority /> : null}
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
         <div className="absolute bottom-0 p-6">
           <p className="text-xs font-medium tracking-wide text-white/70 uppercase">

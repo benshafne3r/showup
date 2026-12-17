@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { userDb } from "@/server/db/server-client";
 import { venueDetailsForCreator } from "@/server/services/venues";
@@ -13,6 +12,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { REQUEST_STATUS_META } from "@/lib/statuses";
 import { RequestAccessDialog } from "./request-dialog";
 import { CalendarDays, Clock, MapPin, Ticket, Users } from "lucide-react";
+import { ArtistPhotoBackdrop } from "@/components/artist-photo-backdrop";
 
 export const dynamic = "force-dynamic";
 
@@ -86,12 +86,9 @@ export default async function ShowDetailPage({
     <div className="space-y-6">
       <div className="artist-card-img relative h-56 overflow-hidden rounded-2xl md:h-72">
         {(show.image_url ?? show.artists.image_url) ? (
-          <Image
+          <ArtistPhotoBackdrop
             src={(show.image_url ?? show.artists.image_url)!}
             alt={`${show.artists.name} artist image`}
-            fill
-            sizes="(max-width: 1024px) 100vw, 1024px"
-            className="object-cover"
             priority
           />
         ) : null}
