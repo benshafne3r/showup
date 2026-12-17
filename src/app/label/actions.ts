@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireUser, requireLabelWithCompany, requireCompanyRole } from "@/server/auth/guards";
+import { requireUser, requireLabelWithCompany, requireCompanyRole, refuseMoneyWhileViewing } from "@/server/auth/guards";
 import { createCompany, inviteMember, removeMember, changeMemberRole } from "@/server/services/companies";
 import { serviceDb } from "@/server/db/service";
 import { artistFromSpotify, upsertArtist, upsertTour, upsertShow, cancelShow, deleteTour, deleteShow } from "@/server/services/catalog";
@@ -1046,6 +1046,7 @@ export async function resolveNoShowAction(
     await requireCompanyRole(context.companyId, "admin");
     const bookingId = z.string().uuid().parse(formData.get("bookingId"));
     const action = z.enum(["capture", "excuse"]).parse(formData.get("noShowAction"));
+    if (action === "capture") refuseMoneyWhileViewing(context.user);
     const result = await resolveNoShow({
       bookingId,
       reviewer: { id: context.user.id, role: "label" },
@@ -1077,6 +1078,8 @@ export async function reviewContentAction(
       .enum(["approved", "revision_requested", "rejected"])
       .parse(formData.get("decision"));
     const reviewNote = z.string().max(500).parse(formData.get("reviewNote") ?? "");
+    // Approving content pays the creator from the label's card.
+    if (decision === "approved") refuseMoneyWhileViewing(context.user);
     if (decision !== "approved" && reviewNote.length < 5) {
       return { error: "Add a note for the creator explaining the decision" };
     }
@@ -1114,6 +1117,7 @@ export async function retryPayoutAction(
   try {
     const context = await requireLabelWithCompany();
     await requireCompanyRole(context.companyId, "admin");
+    refuseMoneyWhileViewing(context.user);
     const bookingId = z.string().uuid().parse(formData.get("bookingId"));
     const { serviceDb } = await import("@/server/db/service");
     const { data: booking } = await serviceDb()
@@ -1144,6 +1148,7 @@ export async function addCompanyCardAction(_prev: ActionState, formData: FormDat
   try {
     const context = await requireLabelWithCompany();
     if (context.memberRole === "member") return { error: "Ask your company owner or an admin to add the card" };
+    refuseMoneyWhileViewing(context.user);
     const parsed = companyCardSchema.safeParse(Object.fromEntries(formData));
     if (!parsed.success) return { error: parsed.error.issues[0].message };
     const result = await attachCompanyPaymentMethod(context.companyId, context.user.id, parsed.data);
@@ -1160,6 +1165,7 @@ export async function startCompanyCardSetupAction(): Promise<{ clientSecret: str
   try {
     const context = await requireLabelWithCompany();
     if (context.memberRole === "member") return { error: "Ask your company owner or an admin to add the card" };
+    refuseMoneyWhileViewing(context.user);
     const result = await startCardSetup(context.user.id, { companyId: context.companyId });
     return result.ok ? { clientSecret: result.clientSecret } : { error: result.error };
   } catch (err) {
@@ -1172,6 +1178,7 @@ export async function finishCompanyCardSetupAction(setupIntentId: string): Promi
   try {
     const context = await requireLabelWithCompany();
     if (context.memberRole === "member") return { error: "Ask your company owner or an admin to add the card" };
+    refuseMoneyWhileViewing(context.user);
     const id = z.string().startsWith("seti_").max(255).parse(setupIntentId);
     const result = await finishCardSetup(context.user.id, id, { companyId: context.companyId });
     if (!result.ok) return { error: result.error };

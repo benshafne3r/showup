@@ -61,20 +61,61 @@ test("the owner can view the app as a creator, read-only", async ({ page }) => {
   await expect(page).toHaveURL(/\/label\/tours/);
 });
 
-test("artist search says it's off while viewing as a label, instead of spinning", async ({ page }) => {
-  await signIn(page, ACCOUNTS.labelOwner);
-  await page.goto("/owner");
-  await page.getByRole("button", { name: "View as Marcus Reid" }).click();
-  await expect(page.getByText("Viewing as Marcus Reid")).toBeVisible();
+test("viewing as a label, the owner can make changes but not move money", async ({ page }) => {
+  const { createClient } = await import("@supabase/supabase-js");
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false },
+  });
+  const { data: marcus } = await db.from("users").select("id").eq("email", ACCOUNTS.labelMember).single();
+  const { data: owner } = await db.from("users").select("id").eq("email", ACCOUNTS.labelOwner).single();
+  // An admin can see the label's card form, so the money check is what stops it.
+  await db.from("company_members").update({ role: "admin" }).eq("user_id", marcus!.id);
+  const started = new Date().toISOString();
+  const venue = `View As Hall ${Date.now().toString(36)}`;
 
-  await page.goto("/label/tours");
-  await page.getByRole("button", { name: "Create" }).first().click();
-  await page.getByRole("tab", { name: "Event" }).click();
-  await page.getByLabel("Search Spotify for an artist").fill("Baby Keem");
-  await expect(page.getByRole("alert").filter({ hasText: "Search is off while you're using View as" })).toBeVisible();
+  try {
+    await signIn(page, ACCOUNTS.labelOwner);
+    await page.goto("/owner");
+    await page.getByRole("button", { name: "View as Marcus Reid" }).click();
+    await expect(page.getByText("Your changes are saved to their account")).toBeVisible();
 
-  await page.goto("/owner/stop-viewing");
-  await expect(page).toHaveURL(/\/owner$/);
+    // Publish an event for the label, artist picked from the Spotify search.
+    await page.goto("/label/tours");
+    await page.getByRole("button", { name: "Create" }).first().click();
+    await page.getByRole("tab", { name: "Event" }).click();
+    await page.getByLabel("Search Spotify for an artist").fill("Baby Keem");
+    await page.getByRole("button", { name: "Baby Keem", exact: true }).click();
+    await page.getByLabel("Venue / Address").fill(venue);
+    await page.getByLabel("City", { exact: true }).fill("Los Angeles");
+    await page.getByLabel("Show date").fill("2027-03-20");
+    await page.getByLabel("Apply by").fill("2027-03-18");
+    await page.getByLabel("Deposit per ticket (USD)").fill("25");
+    await page.getByRole("button", { name: "Publish event" }).click();
+    await expect(page).toHaveURL(/\/label\/shows\/[0-9a-f-]+\?saved=1/);
+
+    // The audit trail says the owner made the change.
+    const { data: logs } = await db
+      .from("audit_logs")
+      .select("action, actor_id, metadata")
+      .gte("created_at", started)
+      .eq("actor_id", marcus!.id);
+    expect(logs?.some((l) => (l.metadata as { viaOwner?: string })?.viaOwner === owner!.id)).toBe(true);
+
+    // Anything that moves money is refused, like adding the label's card.
+    await page.goto("/label/payments");
+    await page.getByRole("button", { name: /Add a card|Replace card/ }).click();
+    await page.getByLabel("Card number").fill("4242 4242 4242 4242");
+    await page.getByLabel("Exp. month").fill("12");
+    await page.getByLabel("Exp. year").fill("2030");
+    await page.getByLabel("CVC").fill("123");
+    await page.getByRole("button", { name: "Verify & save" }).click();
+    await expect(page.getByText("View as can't move money")).toBeVisible();
+
+    await page.goto("/owner/stop-viewing");
+    await expect(page).toHaveURL(/\/owner$/);
+  } finally {
+    await db.from("company_members").update({ role: "member" }).eq("user_id", marcus!.id);
+  }
 });
 
 test("anyone signed in can message support from the Help button", async ({ page }) => {

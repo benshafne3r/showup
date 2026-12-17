@@ -38,7 +38,7 @@ export function AppShell({
   notificationsHref: string;
   unreadNotifications: number;
   /** Shown while the platform owner is viewing the app as this user. */
-  viewingAs?: { name: string; role: string };
+  viewingAs?: { name: string; role: string; canEdit?: boolean };
   children: React.ReactNode;
 }) {
   return (
@@ -49,7 +49,9 @@ export function AppShell({
           className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-400 px-4 py-2 text-center text-sm font-medium text-amber-950"
         >
           <span>
-            Viewing as {viewingAs.name} ({viewingAs.role}). Read-only: nothing you click changes their account.
+            {viewingAs.canEdit
+              ? `Viewing as ${viewingAs.name} (${viewingAs.role}). Your changes are saved to their account. Anything that moves money is off.`
+              : `Viewing as ${viewingAs.name} (${viewingAs.role}). Read-only: nothing you click changes their account.`}
           </span>
           <a href="/owner/stop-viewing" className="rounded-md bg-amber-950 px-2.5 py-0.5 text-amber-50 underline-offset-2 hover:underline">
             Stop viewing

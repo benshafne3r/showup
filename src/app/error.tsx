@@ -5,9 +5,8 @@ import { reportError } from "@/lib/report-error";
 import { Button } from "@/components/ui/button";
 import { Eye, TriangleAlert } from "lucide-react";
 
-/** Set alongside the (httpOnly) view-as cookie so the browser can tell. */
-const VIEWING_FLAG = "showup_viewing=";
-const isViewingAs = () => document.cookie.split("; ").some((c) => c.startsWith(VIEWING_FLAG));
+/** Set alongside the (httpOnly) view-as cookie so the browser can tell: "1" means read-only. */
+const isViewingAs = () => document.cookie.split("; ").includes("showup_viewing=1");
 const noSubscribe = () => () => {};
 
 export default function RouteError({

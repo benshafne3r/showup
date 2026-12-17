@@ -195,6 +195,9 @@ export async function updatePassword(
 ): Promise<AuthFormState> {
   const parsed = updatePasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  // While viewing as someone this would change the owner's own password.
+  const { readViewAs } = await import("@/server/auth/view-as");
+  if (await readViewAs()) return { error: "Stop viewing as someone before changing a password." };
 
   const db = await sessionClient();
   const {

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { parseViewAsToken } from "@/server/auth/view-as-token";
 
 /**
  * Host-based split (gated on PORTAL_SPLIT=on):
@@ -40,14 +41,18 @@ const MARKETING_PATHS = new Set([
 const VIEW_AS_COOKIE = "showup_view_as";
 
 export default async function proxy(request: NextRequest) {
-  // "View as" is read-only: refuse every server action (the only way the app
-  // writes) while the owner is viewing as someone. Leaving goes through the
-  // GET route /owner/stop-viewing; giving team access goes through the
+  // "View as" is read-only for creators and managers: refuse every server
+  // action (the only way the app writes) while the owner is viewing as them.
+  // Viewing as a label is signed as "edit" and may make changes (the server
+  // checks again, and money actions refuse themselves). Leaving goes through
+  // the GET route /owner/stop-viewing; giving team access goes through the
   // owner-only /api/owner/team (not a server action, checks the real login).
   if (
     request.method === "POST" &&
     request.headers.has("next-action") &&
-    request.cookies.has(VIEW_AS_COOKIE)
+    request.cookies.has(VIEW_AS_COOKIE) &&
+    parseViewAsToken(request.cookies.get(VIEW_AS_COOKIE)?.value, process.env.SUPABASE_SERVICE_ROLE_KEY ?? "")?.mode !==
+      "edit"
   ) {
     return NextResponse.json(
       { error: "Read-only: you're viewing ShowUp as another user. Stop viewing to make changes." },

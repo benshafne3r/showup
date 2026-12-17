@@ -96,10 +96,14 @@ than trusting notes (0007 was marked "done" but wasn't).
   (a route handler, not a server action, so the proxy's view-as block still stops everything else; it checks
   the real login is a platform owner and records the owner as the actor). Client: `components/owner-team*.ts(x)`.
 - Labels already had admin invites + Make admin for owners/admins.
-- **Gotcha (2026-12-17):** View as can't create tours/events for a label (every server action is refused,
-  Spotify search included). The artist search used to spin forever; now it says search is off (864db79).
-  To set up shows for a label like Black Box (artists@blackbox.la, 0 artists), the label does it, or the
-  owner invites a second email of their own as admin via Settings → Team while viewing as them.
+- **View as a label can edit (2026-12-17, Ben):** viewing as a *label* user is "edit" mode, so the owner can
+  run the label's tours/shows/requests/offers on their behalf (e.g. Black Box, artists@blackbox.la). Creators
+  and managers stay read-only. The mode is signed into the cookie (`server/auth/view-as-token.ts`,
+  `targetId.ownerId.exp.mode.sig`); the proxy and `getSessionUser` both refuse actions unless it's a valid
+  "edit" token for a label. **Money stays off:** `refuseMoneyWhileViewing` in no-show capture, content
+  approval (charges the label's card), payout retry, and the label card actions. Password change is refused
+  while viewing. Audit rows get `metadata.viaOwner`. Banner says changes are saved. Browser flag cookie
+  `showup_viewing` is `1` (read-only) or `edit`. Tests: `tests/view-as-token.test.ts`, `e2e/owner.spec.ts`.
 - Prod: deleted empty creator account brendan@sparkhousegroup.com (Ben's request, audit-logged).
 - Tests: `tests/integration/agency-team.test.ts`, `e2e/team-admins.spec.ts`.
 

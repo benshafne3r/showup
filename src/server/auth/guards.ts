@@ -1,5 +1,6 @@
 import "server-only";
 
+import { headers } from "next/headers";
 import { readViewAs, realAuthUser } from "./view-as";
 import { serviceDb } from "@/server/db/service";
 import type { Database } from "@/lib/database.types";
@@ -24,8 +25,11 @@ export type SessionUser = {
   role: UserRow["role"];
   status: UserRow["status"];
   avatarUrl: string | null;
-  /** Set while the platform owner is viewing the app as this user (read-only). */
-  viewedBy?: { id: string };
+  /**
+   * Set while the platform owner is viewing the app as this user. canEdit is
+   * true only for a label (changes allowed, except moving money).
+   */
+  viewedBy?: { id: string; canEdit: boolean };
 };
 
 async function loadUser(id: string) {
@@ -40,13 +44,18 @@ async function loadUser(id: string) {
 /**
  * Resolve the signed-in user from cookies, or null. While the platform owner
  * is "viewing as" someone, this is that person (with `viewedBy` set), so every
- * guard and page renders exactly what they'd see. Writes are blocked in proxy.
+ * guard and page renders exactly what they'd see. Read-only viewing refuses
+ * server actions here as well as in the proxy.
  */
 export async function getSessionUser(): Promise<SessionUser | null> {
   const viewAs = await readViewAs();
   if (viewAs) {
     const target = await loadUser(viewAs.targetId);
     if (target) {
+      const canEdit = viewAs.mode === "edit" && target.role === "label";
+      if (!canEdit && (await headers()).has("next-action")) {
+        throw new AuthError("Read-only: you're viewing ShowUp as another user. Stop viewing to make changes.");
+      }
       return {
         id: target.id,
         email: target.email,
@@ -54,7 +63,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
         role: target.role,
         status: target.status,
         avatarUrl: target.avatar_url,
-        viewedBy: { id: viewAs.ownerId },
+        viewedBy: { id: viewAs.ownerId, canEdit },
       };
     }
   }
@@ -158,6 +167,17 @@ export async function requireLabelWithCompany(): Promise<
     memberRole: membership.role,
     companyName: membership.companies.name,
   };
+}
+
+/**
+ * The owner editing a label through "view as" can change almost anything, but
+ * never move money: charging a hold, paying for content, payouts, or the
+ * label's card. Call at the top of those actions.
+ */
+export function refuseMoneyWhileViewing(user: SessionUser): void {
+  if (user.viewedBy) {
+    throw new AuthError("View as can't move money. The label has to do this one from their own login.");
+  }
 }
 
 export type AgencyContext = {

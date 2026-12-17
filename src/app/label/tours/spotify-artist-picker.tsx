@@ -16,8 +16,8 @@ export type PickedArtist = {
 
 type SearchHit = Pick<PickedArtist, "name" | "genre" | "imageUrl" | "spotifyUrl">;
 
-/** Set alongside the (httpOnly) view-as cookie so the browser can tell. */
-const isViewingAs = () => document.cookie.split("; ").some((c) => c.startsWith("showup_viewing="));
+/** Set alongside the (httpOnly) view-as cookie: "1" means read-only viewing. */
+const isViewingAs = () => document.cookie.split("; ").includes("showup_viewing=1");
 
 /**
  * Type-ahead over Spotify's artist catalog. On select it fills name/genre/photo

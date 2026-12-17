@@ -20,6 +20,9 @@ export type AuditEntry = {
  * happened at the provider.
  */
 export async function audit(entry: AuditEntry): Promise<void> {
+  // A change the owner made while viewing as a label is recorded as theirs too.
+  const viaOwner = entry.actorRole === "owner" ? null : await viewingOwnerId();
+  const metadata = viaOwner ? { ...entry.metadata, viaOwner } : (entry.metadata ?? {});
   const { error } = await serviceDb().from("audit_logs").insert({
     actor_id: entry.actorId ?? null,
     actor_role: entry.actorRole ?? "system",
@@ -27,8 +30,18 @@ export async function audit(entry: AuditEntry): Promise<void> {
     entity_type: entry.entityType,
     entity_id: entry.entityId ?? null,
     company_id: entry.companyId ?? null,
-    metadata: (entry.metadata ?? {}) as never,
+    metadata: metadata as never,
     ip: entry.ip ?? null,
   });
   if (error) console.error("audit log write failed:", error.message, entry.action);
+}
+
+/** The owner's id while they're viewing as someone; null otherwise (and in jobs, which have no request). */
+async function viewingOwnerId(): Promise<string | null> {
+  try {
+    const { readViewAs } = await import("@/server/auth/view-as");
+    return (await readViewAs())?.ownerId ?? null;
+  } catch {
+    return null;
+  }
 }
