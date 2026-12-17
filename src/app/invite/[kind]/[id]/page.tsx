@@ -166,7 +166,7 @@ export default async function InvitePage({ params }: { params: Promise<Params> }
       <main className="mx-auto w-full max-w-2xl flex-1 px-6 pb-16">
         {/* Hero */}
         <div className="overflow-hidden rounded-2xl border bg-card">
-          <div className="artist-card-img relative h-56 w-full overflow-hidden sm:h-64">
+          <div className="artist-card-img relative h-64 w-full overflow-hidden sm:h-80">
             {image ? <ArtistPhotoBackdrop src={image} alt={artist.name} priority /> : null}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-5">

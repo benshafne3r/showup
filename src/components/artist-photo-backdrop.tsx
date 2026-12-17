@@ -16,9 +16,9 @@ export function ArtistPhotoBackdrop({ src, alt, priority }: { src: string; alt: 
           src={src}
           alt={alt}
           fill
-          sizes="288px"
+          sizes="320px"
           priority={priority}
-          className="object-cover object-[center_25%] [mask-image:linear-gradient(to_right,transparent,black_40%)]"
+          className="object-cover object-[center_25%] [mask-image:linear-gradient(to_right,transparent,black_30%)]"
         />
       </div>
     </>
