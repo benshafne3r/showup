@@ -19,7 +19,22 @@ export type ArtistEnrichment = { bio: string; instagram: string };
 
 type MbSearch = { artists?: { id?: string }[] };
 type MbRelations = { relations?: { url?: { resource?: string } }[] };
-type WikiSummary = { type?: string; extract?: string };
+type WikiSummary = { type?: string; extract?: string; description?: string };
+
+const MUSIC_WORDS =
+  /\b(singer|rapper|musician|band|dj|disc jockey|record producer|music producer|producer|songwriter|singer-songwriter|vocalist|composer|recording artist|musical|music group|girl group|boy band|duo|guitarist|pianist|drummer|bassist)\b/i;
+
+/**
+ * Whether a Wikipedia summary is about a musician or band, judged by its short
+ * description ("American rapper and record producer") or, without one, its
+ * first sentence. "Mergui" alone is a city in Myanmar, so a bare name match
+ * isn't enough.
+ */
+export function isMusicSummary(summary: WikiSummary): boolean {
+  if (summary.type === "disambiguation") return false;
+  const text = summary.description?.trim() || (summary.extract ?? "").split(". ")[0];
+  return MUSIC_WORDS.test(text);
+}
 
 export async function enrichArtist(name: string): Promise<ArtistEnrichment> {
   const q = name.trim();
@@ -55,16 +70,20 @@ async function instagramFromMusicBrainz(name: string): Promise<string> {
 }
 
 async function bioFromWikipedia(name: string): Promise<string> {
-  try {
-    const data = await fetchJson<WikiSummary>(
-      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name.replace(/ /g, "_"))}`,
-    );
-    if (data.type === "disambiguation") return "";
-    return (data.extract ?? "").trim().slice(0, 700);
-  } catch (err) {
-    log.warn("Wikipedia enrichment failed", errorFields(err));
-    return "";
+  // The bare name first, then the usual disambiguated titles for musicians.
+  const titles = [name, `${name} (singer)`, `${name} (musician)`, `${name} (rapper)`, `${name} (band)`];
+  for (const title of titles) {
+    let data: WikiSummary;
+    try {
+      data = await fetchJson<WikiSummary>(
+        `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`,
+      );
+    } catch {
+      continue; // no such page
+    }
+    if (isMusicSummary(data)) return (data.extract ?? "").trim().slice(0, 700);
   }
+  return "";
 }
 
 async function fetchJson<T>(url: string): Promise<T> {

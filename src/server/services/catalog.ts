@@ -174,6 +174,9 @@ export async function upsertTour(input: {
     .eq("company_id", input.companyId)
     .maybeSingle();
   if (!artist) return { ok: false, error: "Artist not found in your company" };
+  if (input.startsOn && input.endsOn && input.endsOn < input.startsOn) {
+    return { ok: false, error: "The tour's end date can't be before its start date" };
+  }
 
   const values = {
     company_id: input.companyId,

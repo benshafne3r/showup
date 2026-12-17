@@ -528,7 +528,7 @@ Labels can set **$0** (or $1–$2,000) per ticket (`validDepositCents` in `oppor
 creators accept with **no card** (`acceptBooking`), the empty hold record is closed as `canceled` without
 calling the provider (`placeAuthorization`, Stripe refuses $0), attendance works as usual, and the label's
 "Charge the hold" button is hidden. UI says "No deposit". Test: `tests/integration/no-deposit.test.ts`.
-Bookings snapshot the deposit at approval, so lowering a show's deposit doesn't change invites already sent.
+Changing a show's or tour's deposit also updates invites not yet accepted (`syncOpenInviteDeposits`); accepted bookings keep the hold they agreed to.
 
 ## Deposit per ticket (2026-10-06, user decision)
 Ticket value + deposit % are gone from the UI. Labels set one **deposit per ticket ($)**; it's
