@@ -61,6 +61,22 @@ test("the owner can view the app as a creator, read-only", async ({ page }) => {
   await expect(page).toHaveURL(/\/label\/tours/);
 });
 
+test("artist search says it's off while viewing as a label, instead of spinning", async ({ page }) => {
+  await signIn(page, ACCOUNTS.labelOwner);
+  await page.goto("/owner");
+  await page.getByRole("button", { name: "View as Marcus Reid" }).click();
+  await expect(page.getByText("Viewing as Marcus Reid")).toBeVisible();
+
+  await page.goto("/label/tours");
+  await page.getByRole("button", { name: "Create" }).first().click();
+  await page.getByRole("tab", { name: "Event" }).click();
+  await page.getByLabel("Search Spotify for an artist").fill("Baby Keem");
+  await expect(page.getByRole("alert").filter({ hasText: "Search is off while you're using View as" })).toBeVisible();
+
+  await page.goto("/owner/stop-viewing");
+  await expect(page).toHaveURL(/\/owner$/);
+});
+
 test("anyone signed in can message support from the Help button", async ({ page }) => {
   await signIn(page, ACCOUNTS.jay);
   await page.getByRole("button", { name: "Get help" }).click();
