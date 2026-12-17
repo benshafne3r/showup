@@ -60,6 +60,15 @@ test("a label member cannot reach the admin app", async ({ page }) => {
   await expect(page).toHaveURL(/\/label/);
 });
 
+test("a label member opening a creator link lands on the label app", async ({ page }) => {
+  await signIn(page, ACCOUNTS.labelMember);
+  for (const path of ["/creator", "/creator/payments"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/label/);
+    await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  }
+});
+
 // Cross-company access with real Label A / Label B records: e2e/data-access.spec.ts.
 
 test("the cron endpoint rejects calls without the secret", async ({ request }) => {

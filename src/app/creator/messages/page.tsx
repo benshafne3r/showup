@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { userDb } from "@/server/db/server-client";
 import { venueDetailsForCreator } from "@/server/services/venues";
-import { requireCreator } from "@/server/auth/guards";
+import { requireCreatorPage } from "@/app/creator/require-creator";
 import { listThreadsFor, THREAD_PAGE } from "@/server/services/messaging-queries";
 import { agencyForCreator } from "@/server/services/agencies";
 import { PageHeader } from "@/components/page-header";
@@ -28,7 +28,7 @@ export default async function CreatorMessagesPage({
 }: {
   searchParams: Promise<{ tab?: string; submitted?: string; rp?: string; tp?: string }>;
 }) {
-  const user = await requireCreator();
+  const user = await requireCreatorPage();
   const params = await searchParams;
   const defaultTab = params.tab === "messages" ? "messages" : "requests";
   const requestPage = pageOf(params.rp, REQUEST_PAGE);

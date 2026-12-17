@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { userDb } from "@/server/db/server-client";
 import { venueDetailsForCreator } from "@/server/services/venues";
-import { requireCreator } from "@/server/auth/guards";
+import { requireCreatorPage } from "@/app/creator/require-creator";
 import { authorizationAmountCents, formatCents } from "@/lib/money";
 import { formatShowDateLong, formatShowTime, formatDateTime } from "@/lib/dates";
 import { TermsBreakdown } from "@/components/terms-breakdown";
@@ -32,7 +32,7 @@ export default async function ShowDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const user = await requireCreator();
+  const user = await requireCreatorPage();
   const { id } = await params;
   const db = await userDb();
 

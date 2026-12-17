@@ -143,6 +143,8 @@ than trusting notes (0007 was marked "done" but wasn't).
   skips "Failed to find Server Action" on marketing routes and not-found URLs (bots) in `instrumentation.ts`.
   2026-12-15: sign-in crashed for a visitor using browser page translation (`removeChild` error);
   `SubmitButton` labels now sit in spans (`e2e/translated-page.spec.ts`). Keep conditional text in elements.
+  2026-12-17: a label/manager/admin opening a `/creator` link crashed the page ("Creator account required");
+  creator pages now use `requireCreatorPage` (`src/app/creator/require-creator.ts`), which redirects. Actions still throw.
 - **Scheduled task `sentry-watch`** (Claude app, local, hourly 8am-11pm, Bypass permissions): checks
   unresolved Sentry issues from the last 24 h; fixes real bugs, runs all checks, pushes only when green,
   resolves the issue; never touches payments/migrations/prod data/secrets (reports those). Task file:

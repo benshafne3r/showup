@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { userDb } from "@/server/db/server-client";
-import { requireCreator } from "@/server/auth/guards";
+import { requireCreatorPage } from "@/app/creator/require-creator";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { StatusBadge } from "@/components/status-badge";
@@ -37,7 +37,7 @@ export default async function CreatorPaymentsPage({
 }: {
   searchParams: Promise<{ onboarding?: string; hp?: string; pp?: string }>;
 }) {
-  const user = await requireCreator();
+  const user = await requireCreatorPage();
   const params = await searchParams;
   const holdPage = pageOf(params.hp, LIST_PAGE);
   const paymentPage = pageOf(params.pp, LIST_PAGE);

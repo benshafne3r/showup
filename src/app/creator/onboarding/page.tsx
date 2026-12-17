@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireCreator } from "@/server/auth/guards";
+import { requireCreatorPage } from "@/app/creator/require-creator";
 import { getCreatorProfile } from "@/server/services/profiles";
 import { OnboardingForm } from "./onboarding-form";
 
@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Creator onboarding" };
 export const dynamic = "force-dynamic";
 
 export default async function CreatorOnboardingPage() {
-  const user = await requireCreator();
+  const user = await requireCreatorPage();
   const profile = await getCreatorProfile(user.id);
 
   return (

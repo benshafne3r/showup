@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { requireCreator } from "@/server/auth/guards";
+import { requireCreatorPage } from "@/app/creator/require-creator";
 import { getThreadForViewer } from "@/server/services/messaging-queries";
 import { markThreadRead } from "@/server/services/messaging";
 import { agencyForCreator } from "@/server/services/agencies";
@@ -16,7 +16,7 @@ export default async function CreatorThreadPage({
   params: Promise<{ threadId: string }>;
   searchParams: Promise<{ before?: string }>;
 }) {
-  const user = await requireCreator();
+  const user = await requireCreatorPage();
   const { threadId } = await params;
   const { before } = await searchParams;
   // Represented creators' label threads belong to their management company.

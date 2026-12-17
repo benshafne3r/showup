@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { userDb } from "@/server/db/server-client";
 import { venueDetailsForCreator } from "@/server/services/venues";
-import { requireCreator } from "@/server/auth/guards";
+import { requireCreatorPage } from "@/app/creator/require-creator";
 import { getCreatorProfile } from "@/server/services/profiles";
 import { ShowCard, type ShowCardData } from "@/components/show-card";
 import { EmptyState } from "@/components/empty-state";
@@ -37,7 +37,7 @@ export default async function DiscoverPage({
 }: {
   searchParams: Promise<{ q?: string; city?: string; welcome?: string; page?: string }>;
 }) {
-  const user = await requireCreator();
+  const user = await requireCreatorPage();
   const profile = await getCreatorProfile(user.id);
   if (!profile?.onboarded_at) redirect("/creator/onboarding");
 

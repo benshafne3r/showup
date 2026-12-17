@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireCreator } from "@/server/auth/guards";
+import { requireCreatorPage } from "@/app/creator/require-creator";
 import { getCreatorProfile } from "@/server/services/profiles";
 import { agencyForCreator } from "@/server/services/agencies";
 import { leaveAgencyAction } from "../actions";
@@ -16,7 +16,7 @@ export default async function CreatorSettingsPage({
 }: {
   searchParams: Promise<{ joined?: string; left?: string }>;
 }) {
-  const user = await requireCreator();
+  const user = await requireCreatorPage();
   const params = await searchParams;
   const [profile, agency] = await Promise.all([
     getCreatorProfile(user.id),

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { userDb } from "@/server/db/server-client";
 import { venueDetailsForCreator } from "@/server/services/venues";
-import { requireCreator } from "@/server/auth/guards";
+import { requireCreatorPage } from "@/app/creator/require-creator";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { StatusBadge } from "@/components/status-badge";
@@ -34,7 +34,7 @@ export default async function BookingsPage({
 }: {
   searchParams: Promise<{ ap?: string; hp?: string }>;
 }) {
-  const user = await requireCreator();
+  const user = await requireCreatorPage();
   const params = await searchParams;
   const activePage = pageOf(params.ap, LIST_PAGE);
   const historyPage = pageOf(params.hp, LIST_PAGE);

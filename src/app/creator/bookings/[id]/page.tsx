@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { userDb } from "@/server/db/server-client";
 import { venueDetailsForCreator } from "@/server/services/venues";
-import { requireCreator } from "@/server/auth/guards";
+import { requireCreatorPage } from "@/app/creator/require-creator";
 import { expireIfOverdue } from "@/server/services/bookings";
 import { defaultPaymentMethod } from "@/server/services/payments";
 import { TermsBreakdown } from "@/components/terms-breakdown";
@@ -35,7 +35,7 @@ export default async function CreatorBookingPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ confirmed?: string }>;
 }) {
-  const user = await requireCreator();
+  const user = await requireCreatorPage();
   const { id } = await params;
   const query = await searchParams;
   const db = await userDb();
